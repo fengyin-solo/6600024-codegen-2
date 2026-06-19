@@ -97,23 +97,51 @@ export const useOpcuaStore = defineStore('opcua', () => {
     ]
   }
 
+  // 获取节点的基准值范围配置
+  function getNodeBaseConfig(nodeId: string): { base: number; range: number; min: number; max: number } | null {
+    if (nodeId.endsWith('_temp')) {
+      return { base: 25, range: 3, min: 18, max: 35 }
+    }
+    if (nodeId.endsWith('_pressure')) {
+      return { base: 3.5, range: 0.5, min: 2.0, max: 5.0 }
+    }
+    if (nodeId.endsWith('_flow')) {
+      return { base: 160, range: 25, min: 80, max: 250 }
+    }
+    return null
+  }
+
   // 模拟实时数据更新
   function simulateDataUpdate() {
     const nodes = getAllVariableNodes()
     nodes.forEach(node => {
       const currentValue = realTimeData.value.get(node.id)?.value ?? node.value
-      
+
       let newValue: number | boolean | string
       if (node.dataType === 'Double') {
         const numVal = typeof currentValue === 'number' ? currentValue : parseFloat(String(currentValue))
-        const variation = (Math.random() - 0.5) * 2
-        newValue = Math.round((numVal + variation) * 100) / 100
+        const config = getNodeBaseConfig(node.id)
+
+        if (config) {
+          const randomWalk = (Math.random() - 0.5) * config.range * 0.6
+          const meanReversion = (config.base - numVal) * 0.05
+          newValue = numVal + randomWalk + meanReversion
+          newValue = Math.max(config.min, Math.min(config.max, newValue))
+          newValue = Math.round(newValue * 100) / 100
+        } else {
+          const variation = (Math.random() - 0.5) * 2
+          newValue = Math.round((numVal + variation) * 100) / 100
+        }
       } else if (node.dataType === 'Int32') {
         const numVal = typeof currentValue === 'number' ? currentValue : parseInt(String(currentValue))
         const variation = Math.floor((Math.random() - 0.5) * 10)
         newValue = numVal + variation
       } else if (node.dataType === 'Boolean') {
-        newValue = Math.random() > 0.95 ? !currentValue : currentValue
+        if (node.id === 'area3_device') {
+          newValue = false
+        } else {
+          newValue = Math.random() > 0.995 ? !currentValue : currentValue
+        }
       } else {
         newValue = currentValue
       }
@@ -293,12 +321,18 @@ export const useOpcuaStore = defineStore('opcua', () => {
     })
   }
 
-  // 添加报警
+  // 添加报警（去重：同一节点同一严重程度 10 秒内不重复
   function addAlarm(alarm: Omit<AlarmEvent, 'id' | 'timestamp' | 'acknowledged'>) {
+    const now = Date.now()
+    const recentAlarm = alarms.value.find(
+      a => a.nodeId === alarm.nodeId && a.severity === alarm.severity && now - a.timestamp < 10000
+    )
+    if (recentAlarm) return
+
     const newAlarm: AlarmEvent = {
       ...alarm,
-      id: `alarm_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      timestamp: Date.now(),
+      id: `alarm_${now}_${Math.random().toString(36).substr(2, 9)}`,
+      timestamp: now,
       acknowledged: false
     }
     alarms.value.unshift(newAlarm)
