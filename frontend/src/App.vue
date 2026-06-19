@@ -37,7 +37,14 @@
 
       <!-- 中央区域: 仪表盘 -->
       <main class="center-panel">
-        <DataDashboard />
+        <el-tabs v-model="activeTab" class="dashboard-tabs">
+          <el-tab-pane label="实时仪表" name="dashboard">
+            <DataDashboard />
+          </el-tab-pane>
+          <el-tab-pane label="多区域对比" name="area">
+            <AreaComparisonDashboard />
+          </el-tab-pane>
+        </el-tabs>
       </main>
 
       <!-- 右侧面板: 报警列表 -->
@@ -110,10 +117,12 @@ import { ElMessage } from 'element-plus'
 import { useOpcuaStore } from './store/opcua'
 import NodeTree from './components/NodeTree.vue'
 import DataDashboard from './components/DataDashboard.vue'
+import AreaComparisonDashboard from './components/AreaComparisonDashboard.vue'
 import type { AlarmEvent } from './types'
 
 const store = useOpcuaStore()
 const updateTimer = ref<number | null>(null)
+const activeTab = ref('area')
 
 const criticalCount = computed(() =>
   store.alarms.filter(a => a.severity === 'Critical' && !a.acknowledged).length
@@ -338,5 +347,52 @@ onUnmounted(() => {
 
 .alarm-badge {
   cursor: pointer;
+}
+
+.dashboard-tabs {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-tabs :deep(.el-tabs__header) {
+  margin: 0;
+  padding: 0 12px;
+  background: rgba(15, 23, 42, 0.6);
+  border-bottom: 1px solid rgba(71, 85, 105, 0.5);
+}
+
+.dashboard-tabs :deep(.el-tabs__nav-wrap::after) {
+  display: none;
+}
+
+.dashboard-tabs :deep(.el-tabs__item) {
+  color: #94a3b8;
+  font-weight: 500;
+  height: 44px;
+  line-height: 44px;
+}
+
+.dashboard-tabs :deep(.el-tabs__item:hover) {
+  color: #22d3ee;
+}
+
+.dashboard-tabs :deep(.el-tabs__item.is-active) {
+  color: #22d3ee;
+}
+
+.dashboard-tabs :deep(.el-tabs__active-bar) {
+  background-color: #06b6d4;
+  height: 2px;
+}
+
+.dashboard-tabs :deep(.el-tabs__content) {
+  flex: 1;
+  overflow: hidden;
+}
+
+.dashboard-tabs :deep(.el-tab-pane) {
+  height: 100%;
+  overflow: hidden;
 }
 </style>

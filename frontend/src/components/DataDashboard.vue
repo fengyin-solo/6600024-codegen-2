@@ -17,8 +17,8 @@
             :stroke-width="8"
           />
           <div class="gauge-quality">
-            <span class="quality-dot" :class="getQualityClass('temp_sensor')"></span>
-            {{ getNodeQuality('temp_sensor') }}
+            <span class="quality-dot" :class="getQualityClass('area1_temp')"></span>
+            {{ getNodeQuality('area1_temp') }}
           </div>
         </div>
 
@@ -35,8 +35,8 @@
             :stroke-width="8"
           />
           <div class="gauge-quality">
-            <span class="quality-dot" :class="getQualityClass('pressure_transmitter')"></span>
-            {{ getNodeQuality('pressure_transmitter') }}
+            <span class="quality-dot" :class="getQualityClass('area1_pressure')"></span>
+            {{ getNodeQuality('area1_pressure') }}
           </div>
         </div>
 
@@ -53,8 +53,8 @@
             :stroke-width="8"
           />
           <div class="gauge-quality">
-            <span class="quality-dot" :class="getQualityClass('flow_meter')"></span>
-            {{ getNodeQuality('flow_meter') }}
+            <span class="quality-dot" :class="getQualityClass('area1_flow')"></span>
+            {{ getNodeQuality('area1_flow') }}
           </div>
         </div>
 
@@ -71,8 +71,8 @@
             :stroke-width="8"
           />
           <div class="gauge-quality">
-            <span class="quality-dot" :class="getQualityClass('valve_position')"></span>
-            {{ getNodeQuality('valve_position') }}
+            <span class="quality-dot" :class="getQualityClass('area2_pressure')"></span>
+            {{ getNodeQuality('area2_pressure') }}
           </div>
         </div>
 
@@ -89,8 +89,8 @@
             :stroke-width="8"
           />
           <div class="gauge-quality">
-            <span class="quality-dot" :class="getQualityClass('motor_speed')"></span>
-            {{ getNodeQuality('motor_speed') }}
+            <span class="quality-dot" :class="getQualityClass('area1_temp')"></span>
+            {{ getNodeQuality('area1_temp') }}
           </div>
         </div>
 
@@ -104,8 +104,8 @@
             <el-icon :size="32"><CircleCheckFilled v-if="pumpStatus" /><CircleCloseFilled v-else /></el-icon>
           </div>
           <div class="gauge-quality">
-            <span class="quality-dot" :class="getQualityClass('pump_status')"></span>
-            {{ getNodeQuality('pump_status') }}
+            <span class="quality-dot" :class="getQualityClass('area1_device')"></span>
+            {{ getNodeQuality('area1_device') }}
           </div>
         </div>
       </div>
@@ -177,13 +177,13 @@ function getQualityClass(nodeId: string): string {
   return quality === 'Good' ? 'quality-good' : quality === 'Bad' ? 'quality-bad' : 'quality-uncertain'
 }
 
-// 实时数值
-const temperature = computed(() => getNodeValue('temp_sensor') as number || 25)
-const pressure = computed(() => getNodeValue('pressure_transmitter') as number || 3.5)
-const flow = computed(() => getNodeValue('flow_meter') as number || 150)
-const valvePosition = computed(() => getNodeValue('valve_position') as number || 75)
-const motorSpeed = computed(() => getNodeValue('motor_speed') as number || 1480)
-const pumpStatus = computed(() => getNodeValue('pump_status') as boolean)
+// 实时数值（以 Area1 - 反应釜车间 作为默认仪表盘展示）
+const temperature = computed(() => getNodeValue('area1_temp') as number || 25)
+const pressure = computed(() => getNodeValue('area1_pressure') as number || 3.5)
+const flow = computed(() => getNodeValue('area1_flow') as number || 150)
+const valvePosition = computed(() => getNodeValue('area2_pressure') as number || 75)
+const motorSpeed = computed(() => (getNodeValue('area1_temp') as number || 25) * 60)
+const pumpStatus = computed(() => getNodeValue('area1_device') as boolean)
 
 // 温度和颜色判断
 function getTempClass(val: number) {
@@ -252,9 +252,9 @@ function buildChartOption(title: string, nodeId: string, color: string, unit: st
   }
 }
 
-const tempChartOption = computed(() => buildChartOption('温度趋势', 'temp_sensor', '#67c23a', '°C'))
-const pressureChartOption = computed(() => buildChartOption('压力趋势', 'pressure_transmitter', '#06b6d4', 'MPa'))
-const flowChartOption = computed(() => buildChartOption('流量趋势', 'flow_meter', '#60a5fa', 'L/min'))
+const tempChartOption = computed(() => buildChartOption('温度趋势', 'area1_temp', '#67c23a', '°C'))
+const pressureChartOption = computed(() => buildChartOption('压力趋势', 'area1_pressure', '#06b6d4', 'MPa'))
+const flowChartOption = computed(() => buildChartOption('流量趋势', 'area1_flow', '#60a5fa', 'L/min'))
 </script>
 
 <style scoped>

@@ -60,3 +60,30 @@ export interface NodeDetail {
   history?: HistoryDataPoint[]
   subscriptions?: SubscriptionConfig[]
 }
+
+// 区域汇总数据
+export interface AreaSummary {
+  areaId: string
+  areaName: string
+  description: string
+  temperature: number
+  pressure: number
+  flow: number
+  deviceStatus: boolean
+  temperatureQuality: 'Good' | 'Bad' | 'Uncertain'
+  pressureQuality: 'Good' | 'Bad' | 'Uncertain'
+  flowQuality: 'Good' | 'Bad' | 'Uncertain'
+  deviceQuality: 'Good' | 'Bad' | 'Uncertain'
+  isAbnormal: boolean
+  abnormalFields: string[]
+}
+
+// 阈值配置
+export interface ThresholdConfig {
+  tempMin: number
+  tempMax: number
+  pressureMin: number
+  pressureMax: number
+  flowMin: number
+  flowMax: number
+}

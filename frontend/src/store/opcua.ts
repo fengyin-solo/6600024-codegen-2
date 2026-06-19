@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { OPCUANode, DataValue, AlarmEvent, SubscriptionConfig } from '../types'
+import type { OPCUANode, DataValue, AlarmEvent, SubscriptionConfig, AreaSummary, ThresholdConfig } from '../types'
 
 export const useOpcuaStore = defineStore('opcua', () => {
   // 状态
@@ -11,6 +11,15 @@ export const useOpcuaStore = defineStore('opcua', () => {
   const realTimeData = ref<Map<string, DataValue>>(new Map())
   const isConnected = ref(false)
   const dataHistory = ref<Map<string, Array<{ timestamp: number; value: number }>>>(new Map())
+
+  const thresholdConfig = ref<ThresholdConfig>({
+    tempMin: 18,
+    tempMax: 28,
+    pressureMin: 2.0,
+    pressureMax: 4.0,
+    flowMin: 80,
+    flowMax: 250
+  })
 
   // 初始化模拟节点树
   function initNodeTree() {
@@ -34,40 +43,12 @@ export const useOpcuaStore = defineStore('opcua', () => {
                 name: 'PLC_Area1',
                 nodeId: 'ns=2;i=1001',
                 type: 'Object',
-                description: '1号生产区域 PLC',
+                description: '1号生产区域 - 反应釜车间',
                 children: [
-                  {
-                    id: 'temp_sensor',
-                    name: 'Temperature_Sensor',
-                    nodeId: 'ns=2;i=1002',
-                    type: 'Variable',
-                    dataType: 'Double',
-                    value: 25.6,
-                    unit: '°C',
-                    quality: 'Good',
-                    description: '温度传感器'
-                  },
-                  {
-                    id: 'pressure_transmitter',
-                    name: 'Pressure_Transmitter',
-                    nodeId: 'ns=2;i=1003',
-                    type: 'Variable',
-                    dataType: 'Double',
-                    value: 3.45,
-                    unit: 'MPa',
-                    quality: 'Good',
-                    description: '压力变送器'
-                  },
-                  {
-                    id: 'pump_status',
-                    name: 'Pump_Status',
-                    nodeId: 'ns=2;i=1004',
-                    type: 'Variable',
-                    dataType: 'Boolean',
-                    value: true,
-                    quality: 'Good',
-                    description: '泵运行状态'
-                  }
+                  { id: 'area1_temp', name: 'Temperature_Sensor', nodeId: 'ns=2;i=1002', type: 'Variable', dataType: 'Double', value: 24.5, unit: '°C', quality: 'Good', description: '温度传感器' },
+                  { id: 'area1_pressure', name: 'Pressure_Transmitter', nodeId: 'ns=2;i=1003', type: 'Variable', dataType: 'Double', value: 3.2, unit: 'MPa', quality: 'Good', description: '压力变送器' },
+                  { id: 'area1_flow', name: 'Flow_Meter', nodeId: 'ns=2;i=1004', type: 'Variable', dataType: 'Double', value: 145.0, unit: 'L/min', quality: 'Good', description: '流量计' },
+                  { id: 'area1_device', name: 'Reactor_Status', nodeId: 'ns=2;i=1005', type: 'Variable', dataType: 'Boolean', value: true, quality: 'Good', description: '反应釜运行状态' }
                 ]
               },
               {
@@ -75,41 +56,38 @@ export const useOpcuaStore = defineStore('opcua', () => {
                 name: 'PLC_Area2',
                 nodeId: 'ns=2;i=2001',
                 type: 'Object',
-                description: '2号生产区域 PLC',
+                description: '2号生产区域 - 换热车间',
                 children: [
-                  {
-                    id: 'flow_meter',
-                    name: 'Flow_Meter',
-                    nodeId: 'ns=2;i=2002',
-                    type: 'Variable',
-                    dataType: 'Double',
-                    value: 156.7,
-                    unit: 'L/min',
-                    quality: 'Good',
-                    description: '流量计'
-                  },
-                  {
-                    id: 'valve_position',
-                    name: 'Valve_Position',
-                    nodeId: 'ns=2;i=2003',
-                    type: 'Variable',
-                    dataType: 'Double',
-                    value: 75,
-                    unit: '%',
-                    quality: 'Good',
-                    description: '阀门开度'
-                  },
-                  {
-                    id: 'motor_speed',
-                    name: 'Motor_Speed',
-                    nodeId: 'ns=2;i=2004',
-                    type: 'Variable',
-                    dataType: 'Int32',
-                    value: 1480,
-                    unit: 'RPM',
-                    quality: 'Good',
-                    description: '电机转速'
-                  }
+                  { id: 'area2_temp', name: 'Temperature_Sensor', nodeId: 'ns=2;i=2002', type: 'Variable', dataType: 'Double', value: 29.8, unit: '°C', quality: 'Good', description: '温度传感器' },
+                  { id: 'area2_pressure', name: 'Pressure_Transmitter', nodeId: 'ns=2;i=2003', type: 'Variable', dataType: 'Double', value: 3.8, unit: 'MPa', quality: 'Good', description: '压力变送器' },
+                  { id: 'area2_flow', name: 'Flow_Meter', nodeId: 'ns=2;i=2004', type: 'Variable', dataType: 'Double', value: 180.5, unit: 'L/min', quality: 'Good', description: '流量计' },
+                  { id: 'area2_device', name: 'Exchanger_Status', nodeId: 'ns=2;i=2005', type: 'Variable', dataType: 'Boolean', value: true, quality: 'Good', description: '换热器运行状态' }
+                ]
+              },
+              {
+                id: 'plc_area3',
+                name: 'PLC_Area3',
+                nodeId: 'ns=2;i=3001',
+                type: 'Object',
+                description: '3号生产区域 - 精馏车间',
+                children: [
+                  { id: 'area3_temp', name: 'Temperature_Sensor', nodeId: 'ns=2;i=3002', type: 'Variable', dataType: 'Double', value: 26.2, unit: '°C', quality: 'Good', description: '温度传感器' },
+                  { id: 'area3_pressure', name: 'Pressure_Transmitter', nodeId: 'ns=2;i=3003', type: 'Variable', dataType: 'Double', value: 4.3, unit: 'MPa', quality: 'Good', description: '压力变送器' },
+                  { id: 'area3_flow', name: 'Flow_Meter', nodeId: 'ns=2;i=3004', type: 'Variable', dataType: 'Double', value: 95.0, unit: 'L/min', quality: 'Good', description: '流量计' },
+                  { id: 'area3_device', name: 'Tower_Status', nodeId: 'ns=2;i=3005', type: 'Variable', dataType: 'Boolean', value: false, quality: 'Good', description: '精馏塔运行状态' }
+                ]
+              },
+              {
+                id: 'plc_area4',
+                name: 'PLC_Area4',
+                nodeId: 'ns=2;i=4001',
+                type: 'Object',
+                description: '4号生产区域 - 包装车间',
+                children: [
+                  { id: 'area4_temp', name: 'Temperature_Sensor', nodeId: 'ns=2;i=4002', type: 'Variable', dataType: 'Double', value: 22.8, unit: '°C', quality: 'Good', description: '温度传感器' },
+                  { id: 'area4_pressure', name: 'Pressure_Transmitter', nodeId: 'ns=2;i=4003', type: 'Variable', dataType: 'Double', value: 2.8, unit: 'MPa', quality: 'Good', description: '压力变送器' },
+                  { id: 'area4_flow', name: 'Flow_Meter', nodeId: 'ns=2;i=4004', type: 'Variable', dataType: 'Double', value: 210.0, unit: 'L/min', quality: 'Good', description: '流量计' },
+                  { id: 'area4_device', name: 'Packer_Status', nodeId: 'ns=2;i=4005', type: 'Variable', dataType: 'Boolean', value: true, quality: 'Good', description: '包装机运行状态' }
                 ]
               }
             ]
@@ -166,36 +144,153 @@ export const useOpcuaStore = defineStore('opcua', () => {
 
   // 检查报警
   function checkAlarms(node: OPCUANode, value: number | boolean | string) {
-    if (node.id === 'temp_sensor' && typeof value === 'number' && value > 28) {
+    const { tempMax, pressureMax } = thresholdConfig.value
+
+    if (node.id.endsWith('_temp') && typeof value === 'number' && value > tempMax) {
       addAlarm({
         nodeId: node.nodeId,
         nodeName: node.name,
         severity: 'High',
-        message: `温度过高: ${value}°C (阈值: 28°C)`,
+        message: `${node.description} 温度过高: ${value}°C (阈值: ${tempMax}°C)`,
         value,
-        threshold: 28
+        threshold: tempMax
       })
     }
-    if (node.id === 'pressure_transmitter' && typeof value === 'number' && value > 4.0) {
+    if (node.id.endsWith('_pressure') && typeof value === 'number' && value > pressureMax) {
       addAlarm({
         nodeId: node.nodeId,
         nodeName: node.name,
         severity: 'Critical',
-        message: `压力超限: ${value} MPa (阈值: 4.0 MPa)`,
+        message: `${node.description} 压力超限: ${value} MPa (阈值: ${pressureMax} MPa)`,
         value,
-        threshold: 4.0
+        threshold: pressureMax
       })
     }
-    if (node.id === 'motor_speed' && typeof value === 'number' && value > 1550) {
+    if (node.id.endsWith('_device') && typeof value === 'boolean' && !value) {
       addAlarm({
         nodeId: node.nodeId,
         nodeName: node.name,
         severity: 'Medium',
-        message: `电机转速偏高: ${value} RPM (阈值: 1550 RPM)`,
+        message: `${node.description} 已停机`,
         value,
-        threshold: 1550
+        threshold: 0
       })
     }
+  }
+
+  // 获取所有生产区域节点
+  function getAreaNodes(): OPCUANode[] {
+    const areas: OPCUANode[] = []
+    function traverse(nodes: OPCUANode[]) {
+      nodes.forEach(node => {
+        if (node.id.startsWith('plc_area')) {
+          areas.push(node)
+        }
+        if (node.children) {
+          traverse(node.children)
+        }
+      })
+    }
+    traverse(nodeTree.value)
+    return areas
+  }
+
+  // 获取节点值
+  function getNodeValueById(nodeId: string): number | boolean {
+    const data = realTimeData.value.get(nodeId)
+    if (data) return data.value as number | boolean
+    function search(nodes: OPCUANode[]): any {
+      for (const node of nodes) {
+        if (node.id === nodeId) return node.value
+        if (node.children) {
+          const found = search(node.children)
+          if (found !== undefined) return found
+        }
+      }
+      return undefined
+    }
+    return search(nodeTree.value) ?? 0
+  }
+
+  // 获取节点质量
+  function getNodeQualityById(nodeId: string): 'Good' | 'Bad' | 'Uncertain' {
+    const data = realTimeData.value.get(nodeId)
+    if (data) return data.quality
+    function search(nodes: OPCUANode[]): any {
+      for (const node of nodes) {
+        if (node.id === nodeId) return node.quality
+        if (node.children) {
+          const found = search(node.children)
+          if (found !== undefined) return found
+        }
+      }
+      return undefined
+    }
+    return search(nodeTree.value) ?? 'Uncertain'
+  }
+
+  // 判断区域是否异常
+  function checkAreaAbnormal(
+    temp: number,
+    pressure: number,
+    flow: number,
+    deviceStatus: boolean,
+    tempQ: string,
+    pressureQ: string,
+    flowQ: string,
+    deviceQ: string
+  ): { isAbnormal: boolean; abnormalFields: string[] } {
+    const abnormalFields: string[] = []
+    const { tempMin, tempMax, pressureMin, pressureMax, flowMin, flowMax } = thresholdConfig.value
+
+    if (temp < tempMin || temp > tempMax) abnormalFields.push('temperature')
+    if (pressure < pressureMin || pressure > pressureMax) abnormalFields.push('pressure')
+    if (flow < flowMin || flow > flowMax) abnormalFields.push('flow')
+    if (!deviceStatus) abnormalFields.push('deviceStatus')
+    if (tempQ !== 'Good') abnormalFields.push('temperatureQuality')
+    if (pressureQ !== 'Good') abnormalFields.push('pressureQuality')
+    if (flowQ !== 'Good') abnormalFields.push('flowQuality')
+    if (deviceQ !== 'Good') abnormalFields.push('deviceQuality')
+
+    return { isAbnormal: abnormalFields.length > 0, abnormalFields }
+  }
+
+  // 获取所有区域汇总数据
+  function getAreaSummaries(): AreaSummary[] {
+    const areaNodes = getAreaNodes()
+    const areaNumMatch = (id: string) => id.match(/plc_area(\d+)/)?.[1]
+
+    return areaNodes.map(areaNode => {
+      const num = areaNumMatch(areaNode.id) || '1'
+      const temp = getNodeValueById(`area${num}_temp`) as number
+      const pressure = getNodeValueById(`area${num}_pressure`) as number
+      const flow = getNodeValueById(`area${num}_flow`) as number
+      const deviceStatus = getNodeValueById(`area${num}_device`) as boolean
+      const temperatureQuality = getNodeQualityById(`area${num}_temp`)
+      const pressureQuality = getNodeQualityById(`area${num}_pressure`)
+      const flowQuality = getNodeQualityById(`area${num}_flow`)
+      const deviceQuality = getNodeQualityById(`area${num}_device`)
+      const { isAbnormal, abnormalFields } = checkAreaAbnormal(
+        temp, pressure, flow, deviceStatus,
+        temperatureQuality, pressureQuality, flowQuality, deviceQuality
+      )
+
+      return {
+        areaId: areaNode.id,
+        areaName: areaNode.name,
+        description: areaNode.description || '',
+        temperature: temp,
+        pressure,
+        flow,
+        deviceStatus,
+        temperatureQuality,
+        pressureQuality,
+        flowQuality,
+        deviceQuality,
+        isAbnormal,
+        abnormalFields
+      }
+    })
   }
 
   // 添加报警
@@ -287,6 +382,7 @@ export const useOpcuaStore = defineStore('opcua', () => {
     realTimeData,
     isConnected,
     dataHistory,
+    thresholdConfig,
     // 方法
     initNodeTree,
     simulateDataUpdate,
@@ -298,6 +394,10 @@ export const useOpcuaStore = defineStore('opcua', () => {
     connect,
     disconnect,
     getAllVariableNodes,
+    getAreaSummaries,
+    getNodeValueById,
+    getNodeQualityById,
+    getAreaNodes,
     // 计算属性
     activeAlarmsCount,
     criticalAlarmsCount
